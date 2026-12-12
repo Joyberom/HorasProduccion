@@ -1,0 +1,18 @@
+DirectoryIndex Index.php
+
+Options -Indexes
+
+RewriteEngine On
+RewriteBase /
+
+# Compatibilidad con enlaces antiguos publicados bajo /Produccion.
+RewriteRule ^Produccion/(.*)$ $1 [L]
+
+# Mantener disponibles los recursos estáticos y enviar las rutas a MVC.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ Index.php [L,QSA]
+
+<FilesMatch "^(\.env|composer\.(json|lock))$">
+    Require all denied
+</FilesMatch>

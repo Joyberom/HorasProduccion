@@ -1,0 +1,60 @@
+HorasProduccion/
+│
+├── API/
+│   ├── auth/
+│   │   └── AuthController.php
+│   ├── empleados/
+│   │   └── EmpleadosController.php
+│   ├── proyectos/
+│   │   └── ProyectosController.php
+│   ├── labores/
+│   │   └── LaboresController.php
+│   ├── maquinaria/
+│   │   └── MaquinariaController.php
+│   ├── horas-hombre/
+│   │   └── HorasHombreController.php
+│   ├── horas-maquina/
+│   │   └── HorasMaquinaController.php
+│   └── index.php          ← router principal (dispatch de todas las rutas)
+│
+├── Config/
+│   ├── ConfigDb.php
+│   ├── TokenManager.php
+│   ├── AuthMiddleware.php
+│   └── Cors.php
+│
+├── Controller/
+│   ├── Controller_Login.php
+│   └── MATERIAL/
+│
+├── Models/
+│   ├── Conexion.php
+│   ├── Model_Login.php
+│   │
+│   ├── Usuarios/
+│   │   └── ModelUsuarios.php
+│   │
+│   └── API/
+│       ├── EmpleadosModel.php
+│       ├── ProyectosModel.php
+│       ├── LaboresModel.php
+│       ├── MaquinariaModel.php
+│       ├── HorasHombreModel.php
+│       └── HorasMaquinaModel.php
+│
+├── SQL/
+│   ├── Base.sql
+│   └── Usuarios.sql
+│
+├── vendor/
+│
+├── .env
+├── .gitignore
+├── .htaccess
+├── bootstrap.php
+├── composer.json
+├── composer.lock
+├── Estructura.txt
+├── index.php
+├── LICENSE
+└── README.md

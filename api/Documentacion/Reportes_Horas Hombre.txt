@@ -1,0 +1,212 @@
+
+
+http://localhost/HorasProduccion/API/horas-hombre-reporte
+
+
+|  # | REPORTE                          | MÉTODO | ENDPOINT                                                     | PARÁMETROS OBLIGATORIOS                      | PARÁMETROS OPCIONALES                                                  | RESULTADO                                                                       |
+| -: | -------------------------------- | ------ | ------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+|  1 | **Resumen**                      | GET    | `/API/horas-hombre-reporte?reporte=resumen`                  | —                                            | fecha_inicio, fecha_fin, idSupervisor, idOperario, idProyecto, idLabor | Resumen general de horas, registros, operarios, proyectos y días                |
+|  2 | **Operario**                     | GET    | `/API/horas-hombre-reporte?reporte=operario`                 | idOperario                                   | fecha_inicio, fecha_fin, idProyecto, idLabor, idSupervisor              | Total de horas, registros, días, proyectos, labores y supervisores del operario |
+|  3 | **Operario - Proyectos**         | GET    | `/API/horas-hombre-reporte?reporte=operario-proyectos`       | idOperario                                   | fecha_inicio, fecha_fin, idProyecto, idLabor, idSupervisor              | Proyectos donde trabajó el operario, horas y registros                          |
+|  4 | **Operario - Labores**           | GET    | `/API/horas-hombre-reporte?reporte=operario-labores`         | idOperario                                   | fecha_inicio, fecha_fin, idProyecto, idLabor, idSupervisor              | Labores realizadas por el operario en cada proyecto y horas                     |
+|  5 | **Proyecto**                     | GET    | `/API/horas-hombre-reporte?reporte=proyecto`                  | idProyecto                                   | fecha_inicio, fecha_fin, idOperario, idLabor, idSupervisor              | Total de horas, registros, días, operarios, labores y supervisores del proyecto |
+|  6 | **Proyecto detallado**           | GET    | `/API/horas-hombre-reporte?idProyecto=PR001`                   | idProyecto                                   | reporte=proyecto-detallado, fecha_inicio, fecha_fin, idOperario, idLabor, idSupervisor | Resumen, labores con sus operarios, horas por tarea/cargo, empleados y fechas |
+|  7 | **Proyecto - Labores**           | GET    | `/API/horas-hombre-reporte?reporte=proyecto-labores`         | idProyecto                                   | fecha_inicio, fecha_fin, idLabor, idOperario, idSupervisor               | Labores realizadas en el proyecto, horas, registros y operarios                 |
+|  8 | **Proyecto - Labor - Operarios** | GET    | `/API/horas-hombre-reporte?reporte=proyecto-labor-operarios` | idProyecto, idLabor                          | fecha_inicio, fecha_fin, idOperario, idSupervisor                        | Operarios que realizaron una labor específica y sus horas                       |
+|  9 | **Carga SAP**                    | GET    | `/API/horas-hombre-reporte?reporte=sap`                      | — (rango opcional, pero debe enviar ambas fechas) | fecha_inicio, fecha_fin, idLabor | Número de orden, proyecto, código de labor, labor y horas totales por labor |
+| 10 | **Detalle**                      | GET    | `/API/horas-hombre-reporte?reporte=detalle`                  | —                                            | fecha_inicio, fecha_fin, idSupervisor, idOperario, idProyecto, idLabor | Registros individuales de horas hombre para auditoría                           |
+
+
+
+| PARÁMETRO      | TIPO    | OBLIGATORIO | DESCRIPCIÓN                 | EJEMPLO      |
+| -------------- | ------- | ----------- | --------------------------- | ------------ |
+| `reporte`      | String  | No          | Define qué reporte ejecutar; por defecto `proyecto-detallado` si se envía `idProyecto`, si no `resumen` | `operario`   |
+| `fecha_inicio` | Date    | No          | Fecha inicial inclusiva del periodo (formato YYYY-MM-DD) | `2026-09-01` |
+| `fecha_fin`    | Date    | No          | Fecha final inclusiva del periodo (formato YYYY-MM-DD) | `2026-09-15` |
+| `idOperario`   | Integer | Depende     | Cédula; obligatorio para reportes `operario*` | `123456`     |
+| `idSupervisor` | Integer | No          | Cédula del supervisor       | `100001`     |
+| `idProyecto`   | String  | Depende     | Código; obligatorio para reportes `proyecto*` | `PR001`      |
+| `idLabor`      | Integer | Depende     | Obligatorio para `proyecto-labor-operarios`; opcional para `sap` y filtra por `labores.CodigoLabor` | `10` |
+
+### Reporte para carga en SAP
+
+Consulta de ejemplo:
+
+`GET /API/horas-hombre-reporte?reporte=sap&fecha_inicio=2026-08-01&fecha_fin=2026-08-31`
+
+Devuelve una fila consolidada por número de orden, proyecto y labor, con el código
+de labor y la suma de horas registradas dentro del rango inclusivo. `idLabor` es
+opcional; si se omite se incluyen todas las labores y, si se informa, se filtra
+esa labor dentro del mismo rango de fechas.
+
+Para el reporte SAP, se deben enviar juntas `fecha_inicio` y `fecha_fin`. Si ambas
+se omiten, se consulta por defecto el mes calendario anterior. Si solo se envía
+una, la API responde HTTP 400.
+
+La respuesta usa `NumeroOrden` (proyectos.OrdenFabricacion), `Proyecto`
+(código del proyecto), `DescripcionProyecto`, `CodigoLabor` (labores.Codigoylabor),
+`Labor` y `TotalHoras`.
+Si el proyecto no tiene número de orden configurado en `OrdenFabricacion`,
+`NumeroOrden` se devuelve como `null`.
+
+
+
+| NIVEL | CONSULTA                        | INFORMACIÓN OBTENIDA                   |
+| ----: | ------------------------------- | -------------------------------------- |
+|     1 | **Resumen**                     | ¿Cuántas horas se trabajaron?          |
+|     2 | **Operario**                    | ¿Cuánto trabajó cada operario?         |
+|     3 | **Operario → Proyecto**         | ¿En qué proyectos trabajó?             |
+|     4 | **Operario → Proyecto → Labor** | ¿Qué hizo en cada proyecto?            |
+|     5 | **Proyecto**                    | ¿Cuántas horas consumió el proyecto?   |
+|     6 | **Proyecto detallado**          | ¿Cuántas horas por labor, tarea, cargo, empleado y fecha? |
+|     7 | **Proyecto → Labor**            | ¿Qué labores se realizaron?            |
+|     8 | **Proyecto → Labor → Operario** | ¿Quién realizó cada labor?             |
+|     9 | **Detalle**                     | ¿Qué registros generaron esos totales? |
+
+### Reporte consolidado para dashboards
+
+Consulta de ejemplo:
+
+`GET /API/horas-hombre-reporte?idProyecto=PR001`
+
+Con solo `idProyecto` la API selecciona automáticamente `proyecto-detallado` y devuelve el proyecto completo sin filtrar por fechas, operarios, labores ni supervisores. También se puede indicar `reporte=proyecto-detallado` explícitamente. La respuesta incluye estas colecciones:
+
+- `resumen`: indicadores agregados del proyecto para tarjetas.
+- `labores`: todas las labores registradas, cada una con sus empleados participantes, cargo, horas, registros y días trabajados.
+- `tareas`: total de horas, registros, días y operarios por tarea (`horas_hombre.tarea`).
+- `cargos`: horas, registros y número de operarios por cargo (`empleados.Cargo`).
+- `empleados`: empleados participantes y sus horas, días y tareas.
+- `porFecha`: total diario para gráficos de tendencia.
+- `actividades`: detalle por registro con fecha, tarea, labor, empleado, cargo, supervisor, horas y notas.
+
+Las fechas son opcionales y se interpretan como inclusivas; las fechas inválidas se rechazan con HTTP 400. `idProyecto` es obligatorio para `proyecto-detallado`. Los operarios sin cargo reciben la etiqueta `Sin cargo`; tareas vacías se muestran como `Sin tarea`.
+
+### Control diario de jornada y novedades
+
+Antes de usar estos endpoints en una base de datos ya instalada, ejecutar
+`SQL/Horarios_Novedades.sql`. La tabla `horarios_laborales` contiene la jornada
+semanal (lunes a viernes), y se puede ajustar allí la hora de entrada, salida y
+minutos de almuerzo. La configuración inicial es la jornada entregada:
+
+| Día | Entrada | Salida | Almuerzo | Horas laborables |
+| --- | --- | --- | ---: | ---: |
+| Lunes | 07:30 | 15:30 | 30 min | 7.5 |
+| Martes | 07:30 | 16:30 | 30 min | 8.5 |
+| Miércoles | 07:30 | 16:30 | 30 min | 8.5 |
+| Jueves | 07:30 | 17:00 | 30 min | 9 |
+| Viernes | 07:30 | 16:30 | 30 min | 8.5 |
+
+`GET /API/control-horas?fecha_inicio=2026-09-01&fecha_fin=2026-09-15`
+devuelve totales por empleado activo (`Estado = Activo` o `1` en registros
+heredados) y un detalle por empleado/día. Sin fechas
+consulta el día actual. `idOperario` filtra opcionalmente por cédula. Se excluyen
+fines de semana y fechas futuras. Cada fila muestra horas programadas, horas
+descontadas por novedades, horas esperadas, registradas, faltantes, excedentes,
+número de registros y estado (`Pendiente`, `Cumplido`, `Exceso` o `Novedad`).
+También incluye los registros de horas hombre que forman el total del día
+(identificador, supervisor, proyecto, labor, tarea, horas, notas y fecha de
+registro), para verificar posibles duplicados o trabajo extra. El resumen de
+cada empleado y el resumen general consolidan esas mismas horas.
+Los días cargados en `/API/festivos` no generan horas esperadas, faltantes ni
+excedentes. El detalle los marca con `EsFestivo: true`, incluye sus datos en
+`Festivo` y usa el estado `Festivo` o `Festivo trabajado`; si hubo registros ese
+día, se conservan y se muestran. `DiasFestivos` se cuenta aparte de
+`DiasLaborales` como total de jornadas festivas por empleado.
+
+El catálogo editable de tipos se administra en `/API/catalogo-novedades`:
+
+- `GET /API/catalogo-novedades` lista el catálogo; `?IdNovedad=7` busca
+  el tipo con identificador 7. Cada tipo incluye `Masivo`, un indicador
+  opcional de hasta 50 caracteres que por defecto es `NO`.
+- `POST /API/catalogo-novedades` crea un tipo enviando `Tipo` y `Descripcion`.
+  `IdNovedad` es un entero autoincremental y no se envía en la creación. Ejemplo:
+  `{"Tipo":"PERMISO PERSONAL","Descripcion":"Permiso durante la jornada laboral","Masivo":"NO"}`.
+- `PUT /API/catalogo-novedades` recibe `IdNovedad` (entero) y permite cambiar
+  `Tipo`, `Descripcion`, `rango` o `Masivo`; ambos indicadores admiten hasta
+  50 caracteres o `null`. El identificador no se modifica.
+- `DELETE /API/catalogo-novedades` recibe `IdNovedad`. No se permite eliminar
+  tipos que ya estén usados por registros.
+
+El CRUD de movimientos de novedades está en `/API/novedades` y separado de
+horas hombre:
+
+- `GET /API/novedades?idOperario=123456&fecha_inicio=2026-09-01&fecha_fin=2026-09-30`
+  filtra por empleado, fechas y opcionalmente por el código `IdNovedad`.
+- `POST /API/novedades` recibe `idOperario`, `Fecha`, `IdNovedad`, `Horas` y
+  `Notas`. `IdNovedad` debe existir en el catálogo; el resultado incluye el
+  `Tipo` y la `Descripcion` del catálogo. `IdNovedad` es el entero generado
+  automáticamente al crear el tipo. Ejemplo:
+  `{"idOperario":123456,"Fecha":"2026-09-15","IdNovedad":7,"Horas":2,"Notas":"Cita personal"}`.
+  El movimiento se almacena en `novedades_personal`; no crea ni modifica filas
+  en `horas_hombre`. `Horas` puede ser `null` para descontar toda la jornada.
+  La respuesta agrega `Tipo` y `Descripcion` obtenidos de `catalogo_novedades`,
+  además del `idRegistroNovedad` asignado al movimiento.
+- `PUT /API/novedades` recibe `idRegistroNovedad` y los campos que se modifican.
+- `DELETE /API/novedades` recibe `idRegistroNovedad`.
+
+Cada solicitud de novedad registra una sola fecha (`Fecha`, almacenada en
+`novedades_personal.fecha_novedad`). Si `catalogo_novedades.rango` es `SI`, el
+frontend puede mostrar un calendario de rango, pero debe enviar una solicitud
+independiente por cada día que se quiera registrar. El backend no expande rangos.
+El campo `rango` es texto opcional de hasta 50 caracteres (`VARCHAR(50) NULL`,
+valor predeterminado `NO`); por convención, `SI` permite mostrar el calendario
+de rango. No cambia el procesamiento del backend. Las novedades se aplican en
+el control de horas únicamente a días con horario configurado que no sean festivos.
+Cuando hay varias novedades en un mismo día, el descuento se limita a las horas
+programadas.
+
+Para bases nuevas, `SQL/Base.sql` crea el catálogo con `IdNovedad` entero
+autoincremental; `SQL/CatalogoNovedades.sql` contiene las categorías iniciales.
+El indicador `rango` del catálogo se inicializa en `NO`. Para una base existente cuyo catálogo
+ya usa códigos `VARCHAR`, ejecutar una sola vez
+`SQL/Convertir_Catalogo_Novedades_Autoincremental.sql`; conserva una copia del
+catálogo anterior en `catalogo_novedades_varchar_backup`, convierte las
+referencias de los registros y agrega las categorías faltantes. Para cargar o
+volver a cargar las categorías manualmente, ejecutar
+`SQL/Insert_Catalogo_Novedades.sql`, que evita duplicar los tipos existentes.
+Si la base todavía guarda las categorías en `novedades_personal.Tipo` y no
+tiene una tabla `catalogo_novedades`, primero ejecutar
+`SQL/Actualizar_Catalogo_Novedades.sql` para migrarlas al catálogo VARCHAR;
+después ejecutar el script de conversión a autoincremental.
+
+### CRUD de horarios laborales
+
+`/API/horarios-laborales` permite consultar, crear, modificar y eliminar el
+horario por día de la semana. `DiaSemana` usa ISO-8601: 1 lunes a 7 domingo.
+
+- `GET /API/horarios-laborales` lista los horarios configurados.
+- `GET /API/horarios-laborales?DiaSemana=2` consulta el horario del martes.
+- `POST /API/horarios-laborales` crea un horario. Requiere
+  `DiaSemana`, `Entrada`, `Salida` y `AlmuerzoMinutos`; la API rechaza días que
+  ya tengan horario (HTTP 409).
+- `PUT /API/horarios-laborales` recibe `DiaSemana` y los campos que desea
+  cambiar. Los campos omitidos conservan el valor actual.
+- `DELETE /API/horarios-laborales` recibe `DiaSemana` y elimina ese horario.
+
+`Entrada` y `Salida` aceptan `HH:MM` o `HH:MM:SS`; la salida debe ser posterior
+a la entrada en el mismo día. `AlmuerzoMinutos` debe ser un entero no negativo
+que no supere la duración del turno. Solo los roles Desarrollo, Administrador,
+Gerencia y TalentoHumano pueden crear, modificar o eliminar horarios. No
+configure días sin jornada: su presencia en la tabla hace que el control de
+horas los considere laborales.
+
+### CRUD de festivos
+
+`/API/festivos` almacena solamente las fechas festivas; no requiere cargar todo
+el calendario. Cada fecha debe ser única. Los lunes festivos se excluyen igual
+que cualquier otro festivo, pero los lunes no festivos conservan su jornada
+normal.
+
+- `GET /API/festivos` lista los festivos.
+- `GET /API/festivos?Fecha=2026-10-12` consulta una fecha específica.
+- `GET /API/festivos?fecha_inicio=2026-01-01&fecha_fin=2026-12-31`
+  lista los festivos del rango inclusive.
+- `POST /API/festivos` recibe `Fecha`, `Nombre` y `Descripcion` opcional.
+  Ejemplo: `{"Fecha":"2026-10-12","Nombre":"Día de la Raza","Descripcion":"Festivo nacional trasladado al lunes"}`.
+- `PUT /API/festivos` recibe `idFestivo` y los campos que desea modificar.
+- `DELETE /API/festivos` recibe `idFestivo`.
+
+Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden crear,
+modificar o eliminar festivos. Para una base existente, ejecutar una vez
+`SQL/Festivos.sql`; las instalaciones nuevas crean la tabla desde
+`SQL/Base.sql`.

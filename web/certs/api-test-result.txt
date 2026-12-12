@@ -1,0 +1,13 @@
+PHP=8.5.0
+CA_EXISTS=YES
+CA_READABLE=YES
+RESULT_TYPE=boolean
+RESULT=false
+LAST_ERROR=array (
+  'type' => 2,
+  'message' => 'file_get_contents(https://192.168.1.23/HorasProduccion/API): Failed to open stream: HTTP request failed!',
+  'file' => 'C:\\inetpub\\Produccion\\certs\\api-test.php',
+  'line' => 18,
+)
+HTTP_HEADERS=array (
+)

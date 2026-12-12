@@ -1,0 +1,40 @@
+
+
+http://localhost/HorasProduccion/API/horas-hombre-reporte
+
+
+|  # | REPORTE                          | MÉTODO | ENDPOINT                                                     | PARÁMETROS OBLIGATORIOS                      | PARÁMETROS OPCIONALES                                                  | RESULTADO                                                                       |
+| -: | -------------------------------- | ------ | ------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+|  1 | **Resumen**                      | GET    | `/API/horas-hombre-reporte?reporte=resumen`                  | —                                            | fecha_inicio, fecha_fin, idSupervisor, idOperario, idProyecto, idLabor | Resumen general de horas, registros, operarios, proyectos y días                |
+|  2 | **Operario**                     | GET    | `/API/horas-hombre-reporte?reporte=operario`                 | idOperario, fecha_inicio, fecha_fin          | idProyecto, idLabor, idSupervisor                                      | Total de horas, registros, días, proyectos, labores y supervisores del operario |
+|  3 | **Operario - Proyectos**         | GET    | `/API/horas-hombre-reporte?reporte=operario-proyectos`       | idOperario, fecha_inicio, fecha_fin          | idProyecto, idLabor, idSupervisor                                      | Proyectos donde trabajó el operario, horas y registros                          |
+|  4 | **Operario - Labores**           | GET    | `/API/horas-hombre-reporte?reporte=operario-labores`         | idOperario, fecha_inicio, fecha_fin          | idProyecto, idLabor, idSupervisor                                      | Labores realizadas por el operario en cada proyecto y horas                     |
+|  5 | **Proyecto**                     | GET    | `/API/horas-hombre-reporte?reporte=proyecto`                 | idProyecto, fecha_inicio, fecha_fin          | idOperario, idLabor, idSupervisor                                      | Total de horas, registros, días, operarios, labores y supervisores del proyecto |
+|  6 | **Proyecto - Labores**           | GET    | `/API/horas-hombre-reporte?reporte=proyecto-labores`         | idProyecto, fecha_inicio, fecha_fin          | idLabor, idOperario, idSupervisor                                      | Labores realizadas en el proyecto, horas, registros y operarios                 |
+|  7 | **Proyecto - Labor - Operarios** | GET    | `/API/horas-hombre-reporte?reporte=proyecto-labor-operarios` | idProyecto, idLabor, fecha_inicio, fecha_fin | idOperario, idSupervisor                                               | Operarios que realizaron una labor específica y sus horas                       |
+|  8 | **Detalle**                      | GET    | `/API/horas-hombre-reporte?reporte=detalle`                  | fecha_inicio, fecha_fin                      | idSupervisor, idOperario, idProyecto, idLabor                          | Registros individuales de horas hombre para auditoría                           |
+
+
+
+| PARÁMETRO      | TIPO    | OBLIGATORIO | DESCRIPCIÓN                 | EJEMPLO      |
+| -------------- | ------- | ----------- | --------------------------- | ------------ |
+| `reporte`      | String  | Sí          | Define qué reporte ejecutar | `operario`   |
+| `fecha_inicio` | Date    | Depende     | Fecha inicial del periodo   | `2026-09-01` |
+| `fecha_fin`    | Date    | Depende     | Fecha final del periodo     | `2026-09-15` |
+| `idOperario`   | Integer | Depende     | Cédula del operario         | `123456`     |
+| `idSupervisor` | Integer | No          | Cédula del supervisor       | `100001`     |
+| `idProyecto`   | String  | Depende     | Código del proyecto         | `PR001`      |
+| `idLabor`      | Integer | Depende     | Código de la labor          | `10`         |
+
+
+
+| NIVEL | CONSULTA                        | INFORMACIÓN OBTENIDA                   |
+| ----: | ------------------------------- | -------------------------------------- |
+|     1 | **Resumen**                     | ¿Cuántas horas se trabajaron?          |
+|     2 | **Operario**                    | ¿Cuánto trabajó cada operario?         |
+|     3 | **Operario → Proyecto**         | ¿En qué proyectos trabajó?             |
+|     4 | **Operario → Proyecto → Labor** | ¿Qué hizo en cada proyecto?            |
+|     5 | **Proyecto**                    | ¿Cuántas horas consumió el proyecto?   |
+|     6 | **Proyecto → Labor**            | ¿Qué labores se realizaron?            |
+|     7 | **Proyecto → Labor → Operario** | ¿Quién realizó cada labor?             |
+|     8 | **Detalle**                     | ¿Qué registros generaron esos totales? |

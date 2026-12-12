@@ -1,0 +1,40 @@
+
+
+                    NAVEGADOR
+                        │
+                        ▼
+             /Produccion/api/auth/me
+                        │
+                        │ Cookie JWT
+                        ▼
+                    API PHP
+                        │
+                 ¿Token válido?
+                    /       \
+                  NO         SÍ
+                  │           │
+                  ▼           ▼
+                LOGIN      Usuario
+                              │
+              ┌───────────────┼──────────────┐
+              ▼               ▼              ▼
+         idEmpleado         Fecha F1       Fecha F2
+              │               │              │
+              └───────────────┼──────────────┘
+                              ▼
+                       localStorage
+                             
+                              +
+                             
+                         Nombre
+                           │
+                           ▼
+                         Rol
+                           │
+              ┌────────────┴────────────┐
+              ▼                         ▼
+       Menú data-roles            pageRoles
+              │                         │
+              ▼                         ▼
+      Ocultar/mostrar             Permitir/
+      elementos del menú          denegar módulo

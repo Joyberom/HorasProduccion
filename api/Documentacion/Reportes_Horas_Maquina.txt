@@ -1,0 +1,29 @@
+
+http://localhost/HorasProduccion/API/horas-maquina-reporte
+
+|  # | REPORTE                 | MÉTODO | ENDPOINT                                               | PARÁMETROS OBLIGATORIOS               | RESULTADO                                                                  |
+| -: | ----------------------- | :----: | ------------------------------------------------------ | ------------------------------------- | -------------------------------------------------------------------------- |
+|  1 | **Resumen**             |   GET  | `/API/horas-maquina-reporte?reporte=resumen`           | fecha_inicio, fecha_fin               | Total de horas máquina y máquinas utilizadas                               |
+|  2 | **Máquina**             |   GET  | `/API/horas-maquina-reporte?reporte=maquina`           | idMaquinaria, fecha_inicio, fecha_fin | Total de horas de la máquina y **en qué proyectos trabajó**                |
+|  3 | **Máquina → Proyectos** |   GET  | `/API/horas-maquina-reporte?reporte=maquina-proyectos` | idMaquinaria, fecha_inicio, fecha_fin | **Listado de proyectos** donde trabajó la máquina y horas en cada proyecto |
+|  4 | **Proyecto**            |   GET  | `/API/horas-maquina-reporte?reporte=proyecto`          | idProyecto, fecha_inicio, fecha_fin   | Total de horas máquina del proyecto y **qué máquinas trabajaron**          |
+|  5 | **Proyecto → Máquinas** |   GET  | `/API/horas-maquina-reporte?reporte=proyecto-maquinas` | idProyecto, fecha_inicio, fecha_fin   | **Listado de máquinas** que trabajaron en el proyecto y horas de cada una  |
+|  6 | **Detalle**             |   GET  | `/API/horas-maquina-reporte?reporte=detalle`           | fecha_inicio, fecha_fin               | Registros originales para comprobar los totales                            |
+
+
+
+| Máquina            | Total horas | Proyecto | Horas en proyecto |
+| ------------------ | ----------: | -------- | ----------------: |
+| Excavadora CAT 320 |      185.50 | PROY-001 |             80.00 |
+| Excavadora CAT 320 |      185.50 | PROY-002 |             45.50 |
+| Excavadora CAT 320 |      185.50 | PROY-003 |             30.00 |
+| Excavadora CAT 320 |      185.50 | PROY-004 |             30.00 |
+
+
+
+| Proyecto     | Máquina             |      Horas |
+| ------------ | ------------------- | ---------: |
+| PROY-001     | Excavadora CAT 320  |      80.00 |
+| PROY-001     | Retroexcavadora JCB |      95.50 |
+| PROY-001     | Grúa 01             |      70.00 |
+| **PROY-001** | **TOTAL**           | **245.50** |

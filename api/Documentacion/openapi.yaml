@@ -1,0 +1,2190 @@
+openapi: 3.0.3
+info:
+  title: Horas de Producción API
+  version: 1.0.0
+  description: API para gestionar horas de hombre, maquinaria, inspectores ASME y sus reportes.
+servers:
+  - url: http://api
+    description: Disponible únicamente dentro de la red privada Docker
+tags:
+  - name: Autenticación
+  - name: Catálogos
+  - name: Horas
+  - name: Fotos
+    description: Imágenes asociadas a registros de horas de inspector ASME.
+  - name: Parámetros
+    description: 
+  - name: Reportes
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      security: []
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      security: []
+      summary: Cerrar sesión
+      description: Revoca el refresh token actual y elimina las cookies de sesión.
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /auth/refresh:
+    post:
+      tags: [Autenticación]
+      security: []
+      summary: Renovar los tokens de sesión
+      description: >
+        Usa el refresh token HttpOnly __Host-refresh_token emitido por login,
+        revoca el token anterior y establece un nuevo access token y refresh token.
+        Como alternativa para clientes no basados en navegador, acepta refresh_token
+        en el cuerpo JSON. No devuelve tokens en el JSON.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Tokens renovados mediante cookies HttpOnly.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefreshResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Obtener el usuario autenticado
+      responses:
+        '200':
+          description: Usuario autenticado con sus fechas de configuración.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMeResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /maquinaria:
+    get:
+      tags: [Catálogos]
+      summary: Listar maquinaria o consultar una por ID
+      parameters:
+        - $ref: '#/components/parameters/IdMaquinaria'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Catálogos]
+      summary: Crear maquinaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaquinariaRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar maquinaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/MaquinariaRequest'
+                - type: object
+                  required: [idMaquinaria]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar maquinaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idMaquinaria]
+              properties:
+                idMaquinaria: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /proyectos:
+    get:
+      tags: [Catálogos]
+      summary: Listar proyectos o consultar uno por código
+      parameters:
+        - $ref: '#/components/parameters/Codigo'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Crear proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProyectoRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProyectoRequest'
+                - type: object
+                  required: [Codigo]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Codigo]
+              properties:
+                Codigo: { type: string, maxLength: 20, example: '1001-1' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /labores:
+    get:
+      tags: [Catálogos]
+      summary: Listar labores o consultar una por código
+      parameters:
+        - $ref: '#/components/parameters/CodigoLabor'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    post:
+      tags: [Catálogos]
+      summary: Crear labor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LaborRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar labor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/LaborRequest'
+                - type: object
+                  required: [CodigoLabor]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar labor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [CodigoLabor]
+              properties:
+                CodigoLabor: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /empleados:
+    get:
+      tags: [Catálogos]
+      summary: Listar empleados o consultar uno por cédula
+      parameters:
+        - $ref: '#/components/parameters/Cedula'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    post:
+      tags: [Catálogos]
+      summary: Crear empleado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmpleadoRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar empleado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmpleadoUpdateRequest'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar empleado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Cedula]
+              properties:
+                Cedula: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /usuarios:
+    get:
+      tags: [Catálogos]
+      summary: Listar usuarios o consultar uno por ID
+      parameters:
+        - $ref: '#/components/parameters/IdUsuario'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    post:
+      tags: [Catálogos]
+      summary: Crear usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioUpdateRequest'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idUsuario]
+              properties:
+                idUsuario: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /cargos:
+    get:
+      tags: [Catálogos]
+      summary: Listar cargos o consultar uno por ID
+      parameters:
+        - $ref: '#/components/parameters/IdCargo'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Crear cargo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CargoRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar cargo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CargoUpdateRequest'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar cargo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [IdCargo]
+              properties:
+                IdCargo: { type: integer, example: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /horas-hombre:
+    get:
+      tags: [Horas]
+      summary: Listar registros, filtrar por fechas o consultar uno por ID
+      description: Sin fechas, lista los registros del mes calendario actual. Para rangos personalizados envíe ambas fechas; los límites del rango son inclusivos. Si se envía idHorasHombre, devuelve ese registro sin aplicar el filtro de fechas. El nombre asociado a idSupervisor se busca primero en empleados por Cedula y, si no existe allí, en usuarios por idEmpleado.
+      parameters:
+        - $ref: '#/components/parameters/IdHorasHombre'
+        - name: fecha_inicio
+          in: query
+          required: false
+          description: Fecha inicial inclusive para filtrar el listado. Debe enviarse junto con fecha_fin. Si se omite el rango completo, se usa el primer día del mes actual.
+          schema:
+            type: string
+            format: date
+          example: '2026-09-01'
+        - name: fecha_fin
+          in: query
+          required: false
+          description: Fecha final inclusive para filtrar el listado. Debe enviarse junto con fecha_inicio. Si se omite el rango completo, se usa el último día del mes actual.
+          schema:
+            type: string
+            format: date
+          example: '2026-09-30'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Horas]
+      summary: Registrar horas de hombre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorasHombreRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      tags: [Horas]
+      summary: Actualizar horas de hombre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/HorasHombreRequest'
+                - type: object
+                  required: [idHorasHombre]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar horas de hombre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idHorasHombre]
+              properties:
+                idHorasHombre: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /horas-maquina:
+    get:
+      tags: [Horas]
+      summary: Listar registros o consultar uno por ID
+      description: Si se envía idHorasMaquina devuelve un registro; si se omite, devuelve todos los registros.
+      parameters:
+        - $ref: '#/components/parameters/IdHorasMaquina'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    post:
+      tags: [Horas]
+      summary: Registrar horas de maquinaria
+      description: Los identificadores de supervisor, maquinaria y proyecto deben existir en sus tablas relacionadas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorasMaquinaRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      tags: [Horas]
+      summary: Actualizar horas de maquinaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorasMaquinaUpdateRequest'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar horas de maquinaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idHorasMaquina]
+              properties:
+                idHorasMaquina: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /inspectores:
+    get:
+      tags: [Catálogos]
+      summary: Listar inspectores o consultar uno por cédula
+      parameters:
+        - name: Cedula
+          in: query
+          description: Cédula numérica del inspector; si se omite, devuelve todos.
+          schema: { type: integer, minimum: 1, maximum: 2147483647, example: 1070988566 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Registrar un inspector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Cedula, Nombre]
+              properties:
+                Cedula: { type: integer, minimum: 1, maximum: 2147483647, example: 1070988566 }
+                Nombre: { type: string, maxLength: 100, example: Inspector de calidad }
+                Estado: { type: string, maxLength: 50, default: Activo, example: Activo }
+                Notas: { type: string, nullable: true, example: Test creacion API }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar nombre, estado o notas del inspector
+      description: La cédula es la clave primaria y no se modifica mediante este endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Cedula]
+              properties:
+                Cedula: { type: integer, minimum: 1, maximum: 2147483647 }
+                Nombre: { type: string, maxLength: 100 }
+                Estado: { type: string, maxLength: 50 }
+                Notas: { type: string, nullable: true, example: Actualización de notas }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar un inspector
+      description: No se puede eliminar un inspector que tenga registros de horas asociados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Cedula]
+              properties:
+                Cedula: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /horas-inspector:
+    get:
+      tags: [Horas]
+      summary: Listar horas de inspector o consultar un registro
+      description: Admite filtros opcionales. Para filtrar por fechas se deben enviar ambas fechas inclusive.
+      parameters:
+        - { name: idHorasInspector, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: fecha_inicio, in: query, schema: { type: string, format: date } }
+        - { name: fecha_fin, in: query, schema: { type: string, format: date } }
+        - { name: CedulaInspector, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
+        - { name: idProyecto, in: query, schema: { type: string, maxLength: 20 } }
+        - { name: Actividad, in: query, description: Código de actividad existente en actividades_inspector.Actividad., schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Horas]
+      summary: Registrar horas de inspector
+      description: Actividad es el código numérico registrado en actividades_inspector; la cédula y el proyecto también deben existir en sus tablas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Fecha, CedulaInspector, idProyecto, Actividad, Horas]
+              properties:
+                Fecha: { type: string, format: date }
+                CedulaInspector: { type: integer, minimum: 1, maximum: 2147483647, example: 1070988566 }
+                idProyecto: { type: string, maxLength: 20, example: '4504' }
+                Actividad: { type: integer, minimum: 1, example: 10, description: Código de actividad existente en actividades_inspector.Actividad }
+                Horas: { type: number, minimum: 0, maximum: 999.99, example: 4.5 }
+                hora_inicio: { type: string, format: time, nullable: true, example: '08:00:00' }
+                hora_fin: { type: string, format: time, nullable: true, example: '12:30:00' }
+                Notas: { type: string, nullable: true }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      tags: [Horas]
+      summary: Actualizar un registro de horas de inspector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idHorasInspector]
+              properties:
+                idHorasInspector: { type: integer, minimum: 1 }
+                Fecha: { type: string, format: date }
+                CedulaInspector: { type: integer, minimum: 1, maximum: 2147483647 }
+                idProyecto: { type: string, maxLength: 20 }
+                Actividad: { type: integer, minimum: 1, description: Código de actividad existente en actividades_inspector.Actividad }
+                Horas: { type: number, minimum: 0, maximum: 999.99 }
+                hora_inicio: { type: string, format: time, nullable: true, example: '08:00:00' }
+                hora_fin: { type: string, format: time, nullable: true, example: '12:30:00' }
+                Notas: { type: string, nullable: true }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar un registro de horas de inspector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idHorasInspector]
+              properties:
+                idHorasInspector: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /fotos-horas-inspector:
+    get:
+      tags: [Fotos]
+      summary: Consultar fotos de un registro o una foto por ID
+      description: Envíe idHorasInspector para listar sus fotos o idFoto para consultar una sola.
+      parameters:
+        - { name: idHorasInspector, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: idFoto, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Fotos]
+      summary: Registrar metadatos de una o varias fotos
+      description: >
+        El frontend administra la carga física del archivo en su propia carpeta.
+        La API solo recibe y registra la ruta y los metadatos de cada foto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idHorasInspector, fotos]
+              properties:
+                idHorasInspector: { type: integer, minimum: 1 }
+                fotos:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [RutaArchivo, TipoMime, TamanoBytes]
+                    properties:
+                      RutaArchivo: { type: string, maxLength: 500, example: images/inspector/foto-01.jpg }
+                      NombreOriginal: { type: string, nullable: true, maxLength: 255, example: informe-visual.jpg }
+                      TipoMime: { type: string, maxLength: 100, example: image/jpeg }
+                      TamanoBytes: { type: integer, format: int64, minimum: 0, example: 248120 }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Fotos]
+      summary: Actualizar la ruta o metadatos de una foto
+      description: La API actualiza los metadatos; la modificación del archivo físico corresponde al frontend.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idFoto]
+              properties:
+                idFoto: { type: integer, minimum: 1 }
+                RutaArchivo: { type: string, maxLength: 500, example: images/inspector/foto-actualizada.jpg }
+                NombreOriginal: { type: string, nullable: true, maxLength: 255 }
+                TipoMime: { type: string, maxLength: 100, example: image/jpeg }
+                TamanoBytes: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Fotos]
+      summary: Eliminar los metadatos de una foto
+      description: Elimina el registro en la API. El frontend administra el archivo físico.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idFoto]
+              properties:
+                idFoto: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /parametros:
+    get:
+      tags: [Parámetros]
+      operationId: obtenerParametrosFrontend
+      summary: Consultar parámetros para llenar formularios y listas desplegables..
+      description: >
+        Endpoint de solo lectura para cargar los formularios del frontend.
+        Sin enviar catalogo devuelve todos los catálogos. Para una consulta
+        específica use catalogo y el filtro correspondiente. Los filtros de
+        texto realizan coincidencias exactas.
+      parameters:
+        - $ref: '#/components/parameters/CatalogoParametro'
+        - $ref: '#/components/parameters/NombreParametro'
+        - $ref: '#/components/parameters/CedulaParametro'
+        - $ref: '#/components/parameters/CodigoParametro'
+        - $ref: '#/components/parameters/IdMaquinariaParametro'
+        - $ref: '#/components/parameters/DescripcionParametro'
+        - $ref: '#/components/parameters/NombreCargoParametro'
+        - $ref: '#/components/parameters/EstadoParametro'
+      responses:
+        '200':
+          description: Parámetros consultados correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParametrosResponse'
+              examples:
+                todosLosCatalogos:
+                  summary: Catálogos para cargar un formulario
+                  value:
+                    success: true
+                    message: Parámetros consultados correctamente.
+                    empleados:
+                      - Cedula: 1012442635
+                        Nombres: LARA SAMBONI CRISTIAN CAMILO
+                    supervisores:
+                      - Cedula: 1012442635
+                        Nombres: LARA SAMBONI CRISTIAN CAMILO
+                        idEmpleado: 1012442635
+                        Nombre: Cristian Camilo Lara
+                        Rol: Supervisor
+                        Cargo: Supervisor de producción
+                    labores:
+                      - CodigoLabor: 29011
+                        Codigoylabor: 29011 - HD/PLANTA CABEZAS BOMBEO
+                    maquinaria:
+                      - idMaquinaria: 50038
+                        Maquinaria: 50038 EQUIPO SOLD.AUTOMATI/M/QUERA
+                    proyectos:
+                      - Codigo: '4504'
+                        Descripcion: Tanque de alta Termosifon 42 Con estampe
+                        Estado: Activo
+                        Fechainicio: '2026-09-01'
+                        FechaFinalizacion: '2026-09-30'
+                        OrdenFabricacion: 'OF-4504'
+                    cargos:
+                      - IdCargo: 1
+                        NombreCargo: Soldador
+                        Descripcion: Cargo encargado de labores de soldadura.
+                        Estado: Activo
+                catalogoEspecifico:
+                  summary: Lista de proyectos activos
+                  value:
+                    success: true
+                    message: Parámetros consultados correctamente.
+                    proyectos:
+                      - Codigo: '4504'
+                        Descripcion: Tanque de alta Termosifon 42 Con estampe
+                        Estado: Activo
+                        Fechainicio: '2026-09-01'
+                        FechaFinalizacion: '2026-09-30'
+                        OrdenFabricacion: 'OF-4504'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /horas-hombre-reporte:
+    get:
+      tags: [Reportes]
+      summary: Consultar reportes de horas de hombre
+      description: >
+        Si se omite reporte y se proporciona idProyecto, se devuelve
+        proyecto-detallado. El reporte incluye resumen, labores y sus empleados
+        participantes, horas agrupadas por tarea y cargo, empleados del proyecto,
+        totales por fecha y actividades individuales. Para reporte=sap, se devuelve
+        un consolidado de horas por orden de fabricación, proyecto y labor. NumeroOrden
+        será null si el proyecto no tiene OrdenFabricacion configurado. En ese reporte
+        se deben enviar fecha_inicio y fecha_fin juntas; si se omiten ambas, se utiliza
+        el mes calendario anterior. idLabor es opcional.
+      parameters:
+        - $ref: '#/components/parameters/ReporteHombre'
+        - $ref: '#/components/parameters/FechaInicio'
+        - $ref: '#/components/parameters/FechaFin'
+        - { name: idSupervisor, in: query, schema: { type: integer } }
+        - name: idOperario
+          in: query
+          description: Obligatorio para los reportes operario, operario-proyectos y operario-labores.
+          schema: { type: integer }
+        - name: idProyecto
+          in: query
+          description: Si se omite reporte, este parámetro devuelve automáticamente proyecto-detallado. También es obligatorio para proyecto, proyecto-detallado, proyecto-labores y proyecto-labor-operarios.
+          schema: { type: string }
+        - name: idLabor
+          in: query
+          description: Obligatorio para proyecto-labor-operarios; opcional para sap, donde filtra por el código interno numérico de la labor (labores.CodigoLabor). La respuesta SAP devuelve el código de artículo/labor de labores.Codigoylabor.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Reporte generado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              examples:
+                proyecto-detallado:
+                  summary: Resumen y desglose para tarjetas y gráficos
+                  value:
+                    success: true
+                    message: Detalle consolidado de horas hombre del proyecto
+                    periodo: { fecha_inicio: '2026-09-01', fecha_fin: '2026-09-30' }
+                    resumen:
+                      idProyecto: '4504'
+                      Proyecto: Fabricación de tanque
+                      TotalHoras: 128.5
+                      Registros: 32
+                      DiasTrabajados: 8
+                      Operarios: 6
+                      Supervisores: 1
+                      Labores: 4
+                      Tareas: 7
+                      Cargos: 3
+                    labores:
+                      - idLabor: 10
+                        Labor: Soldadura
+                        Codigo_Labor: 'SOLD-01'
+                        TotalHoras: 48
+                        Registros: 12
+                        DiasTrabajados: 5
+                        Operarios: 2
+                        empleados:
+                          - { idLabor: 10, idOperario: 123456, Operario: Juan Pérez, Cargo: Soldador, TotalHoras: 28, Registros: 7, DiasTrabajados: 4 }
+                    tareas:
+                      - { Tarea: Soldar soportes, TotalHoras: 24, Registros: 6, DiasTrabajados: 3, Operarios: 2 }
+                    cargos:
+                      - { Cargo: Soldador, TotalHoras: 48, Registros: 12, Operarios: 3 }
+                    empleados:
+                      - { idOperario: 123456, Operario: Juan Pérez, Cargo: Soldador, TotalHoras: 16, Registros: 4, DiasTrabajados: 2, Tareas: 2 }
+                    porFecha:
+                      - { Fecha: '2026-09-15', TotalHoras: 16, Registros: 4, Operarios: 3, Tareas: 2 }
+                    actividades:
+                      - { idHorasHombre: 99, Fecha: '2026-09-15', Tarea: Soldar soportes, idLabor: 10, Labor: Soldadura, Codigo_Labor: 'SOLD-01', idOperario: 123456, Operario: Juan Pérez, Cargo: Soldador, idSupervisor: 100001, Supervisor: Ana López, Horas: 4, Notas: null }
+                sap:
+                  summary: Consolidado agrupado para cargar horas por labor en SAP
+                  value:
+                    success: true
+                    message: Reporte de horas hombre para carga en SAP
+                    periodo: { fecha_inicio: '2026-08-01', fecha_fin: '2026-08-31' }
+                    labores:
+                      - NumeroOrden: 'OF-4504'
+                        Proyecto: '4504'
+                        DescripcionProyecto: Tanque de alta Termosifon 42 Con estampe
+                        CodigoLabor: '29041'
+                        Labor: HD/PLANTA SOLDADORES
+                        TotalHoras: 14.5
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /control-horas:
+    get:
+      tags: [Reportes]
+      summary: Comparar horas registradas con la jornada esperada
+      description: >
+        Incluye empleados con Estado Activo (o 1 en registros heredados) y días
+        hábiles de lunes a viernes.
+        Sin fechas consulta el día actual; para rangos deben enviarse las dos
+        fechas inclusive. El reporte no incluye fechas futuras. HorasEsperadas
+        descuenta las novedades registradas; HorasFaltantes nunca es negativa y
+        HorasExcedentes identifica registros por encima de la jornada esperada.
+        Las fechas de la tabla festivos no generan horas esperadas, faltantes ni
+        excedentes; las horas registradas en ellas siguen visibles y se marcan
+        con Estado Festivo trabajado. DiasFestivos cuenta esas jornadas aparte.
+        La respuesta contiene totales por empleado y detalle por empleado/día,
+        incluidos los registros individuales de horas hombre para auditar excesos
+        y posibles duplicados. El horario, incluida la pausa de almuerzo, se lee
+        de horarios_laborales.
+      parameters:
+        - $ref: '#/components/parameters/FechaInicio'
+        - $ref: '#/components/parameters/FechaFin'
+        - name: idOperario
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /novedades:
+    get:
+      tags: [Horas]
+      summary: Consultar novedades de personal
+      description: >
+        Consulta un registro por idRegistroNovedad o lista novedades por
+        empleado, identificador IdNovedad y rango de fechas. Sin fechas devuelve
+        todos los registros; para filtrar por fecha envíe fecha_inicio y fecha_fin
+        juntas, con límites inclusivos. Los resultados incluyen Tipo y
+        Descripcion desde el catálogo, el campo rango (hasta 50 caracteres o
+        null), y las horas opcionales HoraInicio y HoraFin. Cada registro
+        corresponde a una sola fecha_novedad, devuelta como Fecha. Los registros
+        pertenecen a novedades_personal, no a horas_hombre. El control de horas
+        solo aplica novedades en días con
+        horario laboral configurado que no sean festivos.
+      parameters:
+        - name: idRegistroNovedad
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: IdNovedad
+          in: query
+          description: Identificador entero autoincremental del catálogo.
+          schema: { type: integer, minimum: 1 }
+        - name: idOperario
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/FechaInicio'
+        - $ref: '#/components/parameters/FechaFin'
+      responses:
+        '200':
+          description: Respuesta de catálogo o novedades; cada registro de novedad incluye Tipo y Descripcion del catálogo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Novedades consultadas correctamente.
+                novedades:
+                  - idRegistroNovedad: 25
+                    idOperario: 123456
+                    Operario: EMPLEADO DE EJEMPLO
+                    IdNovedad: 7
+                    Tipo: PERMISO PERSONAL
+                    Descripcion: Permiso personal durante la jornada laboral
+                    rango: 'SI'
+                    Fecha: '2026-09-15'
+                    Horas: 2
+                    HoraInicio: '09:00:00'
+                    HoraFin: '11:00:00'
+                    Notas: Cita personal
+                    idSupervisor: 100001
+                    supervisor: Ana López
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Horas]
+      summary: Registrar una novedad para un empleado en una fecha
+      description: >
+        Registra la novedad en novedades_personal, sin crear registros en
+        horas_hombre. Envía idOperario, el IdNovedad entero autoincremental existente en
+        catalogo-novedades, Fecha y las horas. HoraInicio y HoraFin son
+        opcionales y aceptan HH:MM o HH:MM:SS. idSupervisor (identificador) y
+        supervisor (nombre de hasta 50 caracteres) son opcionales y admiten
+        null. Tipo, Descripcion y rango se obtienen del catálogo. Cada POST
+        registra una sola fecha. Si el frontend
+        permite elegir un rango cuando rango es SI, debe enviar un POST
+        independiente por cada día que se registre; la API no expande rangos.
+        El control de horas solo aplica novedades en días con horario laboral
+        configurado que no sean festivos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovedadPersonalRequest'
+            example:
+              idOperario: 79544145
+              IdNovedad: 1
+              Fecha: '2026-10-01'
+              Horas: 2
+              HoraInicio: '09:00'
+              HoraFin: '11:00'
+              Notas: Permiso personal en la mañana
+              idSupervisor: 100001
+              supervisor: Ana López
+      responses:
+        '201':
+          description: Novedad registrada aparte de horas hombre; la respuesta incluye Tipo, Descripcion y rango del catálogo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Novedad registrada correctamente.
+                novedad:
+                  idRegistroNovedad: 25
+                  idOperario: 123456
+                  Operario: EMPLEADO DE EJEMPLO
+                  IdNovedad: 7
+                  Tipo: PERMISO PERSONAL
+                  Descripcion: Permiso personal durante la jornada laboral
+                  rango: 'SI'
+                  Fecha: '2026-09-15'
+                  Horas: 2
+                  HoraInicio: '09:00:00'
+                  HoraFin: '11:00:00'
+                  Notas: Cita personal
+                  idSupervisor: 100001
+                  supervisor: Ana López
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      tags: [Horas]
+      summary: Actualizar una novedad de personal
+      description: >
+        idRegistroNovedad identifica el registro; IdNovedad es el identificador
+        del tipo de novedad. Cada registro tiene una sola Fecha; use una
+        actualización por fecha para modificar registros diarios. idSupervisor
+        y supervisor son opcionales; envíe null para quitar sus valores.
+        HoraInicio y HoraFin aceptan HH:MM o HH:MM:SS; pueden enviarse como null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idRegistroNovedad]
+              properties:
+                idRegistroNovedad: { type: integer, minimum: 1 }
+                IdNovedad: { type: integer, minimum: 1, example: 7 }
+                idOperario: { type: integer, minimum: 1 }
+                Fecha: { type: string, format: date }
+                Horas: { type: number, format: float, minimum: 0, maximum: 9, nullable: true }
+                HorasPorDia: { type: number, format: float, minimum: 0, maximum: 9, nullable: true }
+                HoraInicio: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$', nullable: true, example: '09:00' }
+                HoraFin: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$', nullable: true, example: '11:00' }
+                Notas: { type: string, nullable: true }
+                idSupervisor: { type: integer, format: int32, minimum: 1, nullable: true, example: 100001 }
+                supervisor: { type: string, maxLength: 50, nullable: true, example: Ana López }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar una novedad de personal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idRegistroNovedad]
+              properties:
+                idRegistroNovedad: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /catalogo-novedades:
+    get:
+      tags: [Catálogos]
+      summary: Consultar catálogo de tipos de novedad
+      description: >
+        Sin IdNovedad devuelve el catálogo completo; IdNovedad es un identificador
+        entero asignado automáticamente al crear el tipo. Cada registro incluye
+        categoria, rango y Masivo, que pueden ser texto de hasta 50 caracteres
+        o null. rango y Masivo son indicadores para el frontend.
+      parameters:
+        - name: IdNovedad
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Catálogo consultado; cada novedad incluye categoria, rango y Masivo, con hasta 50 caracteres o null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Catálogo de novedades consultado correctamente.
+                catalogo_novedades:
+                  - IdNovedad: 7
+                    categoria: PERSONAL
+                    Tipo: PERMISO PERSONAL
+                    Descripcion: Permiso autorizado por asuntos personales.
+                    rango: 'SI'
+                    Masivo: 'NO'
+                    fecha_registro: '2026-10-01 10:00:00'
+                    ultima_actualizacion: '2026-10-01 10:00:00'
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Crear tipo de novedad
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden gestionar el catálogo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogoNovedadRequest'
+      responses:
+        '201':
+          description: Tipo creado; IdNovedad se asigna automáticamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Novedad creada correctamente.
+                novedad:
+                  IdNovedad: 7
+                  categoria: PERSONAL
+                  Tipo: PERMISO PERSONAL
+                  Descripcion: Permiso personal durante la jornada laboral
+                  rango: 'NO'
+                  Masivo: 'NO'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar tipo, descripción, categoría, rango o indicador masivo
+      description: >
+        IdNovedad identifica el tipo y no se puede modificar. categoria admite
+        hasta 50 caracteres o null. rango es una instrucción de presentación
+        para el frontend, admite hasta 50 caracteres o null (por convención, SI
+        indica que puede desplegar un selector de calendario por rango).
+        Masivo admite hasta 50 caracteres o null y por defecto es NO.
+        La API de novedades personales sigue guardando una fecha por registro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [IdNovedad]
+              properties:
+                IdNovedad: { type: integer, minimum: 1, example: 7 }
+                categoria: { type: string, maxLength: 50, nullable: true, example: PERSONAL }
+                Tipo: { type: string, maxLength: 100 }
+                Descripcion: { type: string }
+                rango: { type: string, maxLength: 50, nullable: true, example: 'SI' }
+                Masivo: { type: string, maxLength: 50, nullable: true, default: 'NO', example: 'NO' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar tipo del catálogo de novedades
+      description: No se puede eliminar un tipo utilizado en registros de novedades.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [IdNovedad]
+              properties:
+                IdNovedad: { type: integer, minimum: 1, example: 7 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /catalogo-actividades:
+    get:
+      tags: [Catálogos]
+      summary: Consultar catálogo de actividades
+      description: Sin IdActividad devuelve todas las actividades; con IdActividad devuelve la actividad correspondiente.
+      parameters:
+        - name: IdActividad
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Catálogo o actividad consultados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Catálogo de actividades consultado correctamente.
+                catalogo_actividades:
+                  - IdActividad: 1
+                    Actividad: ACTIVIDADES SSTA
+                    Descripcion: BATERIA RIESGO PSICOSOCIAL, REUNIONES COMITES, REVISION GERENCIAL, BRIGADA
+                    Activo: Si
+                    fecha_registro: '2026-10-01 10:00:00'
+                    ultima_actualizacion: '2026-10-01 10:00:00'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Crear actividad
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden modificar el catálogo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogoActividadRequest'
+      responses:
+        '201':
+          description: Actividad creada; IdActividad se asigna automáticamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+              example:
+                success: true
+                message: Actividad creada correctamente.
+                actividad:
+                  IdActividad: 1
+                  Actividad: ACTIVIDADES SSTA
+                  Descripcion: Actividades de seguridad y salud en el trabajo.
+                  Activo: si
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar actividad
+      description: IdActividad identifica la actividad y no se puede modificar. Los campos no enviados conservan su valor actual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [IdActividad]
+              properties:
+                IdActividad: { type: integer, minimum: 1, example: 1 }
+                Actividad: { type: string, maxLength: 150, example: ACTIVIDADES SSTA }
+                Descripcion: { type: string, example: Actividades de seguridad y salud en el trabajo }
+                Activo: { type: string, maxLength: 50, nullable: true, example: si }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar actividad del catálogo
+      description: La eliminación puede rechazarse si la actividad está relacionada con otros registros.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [IdActividad]
+              properties:
+                IdActividad: { type: integer, minimum: 1, example: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /actividades-inspector:
+    get:
+      tags: [Catálogos]
+      summary: Listar actividades de inspector o consultar por código
+      description: Devuelve las actividades ASME disponibles para asociar a registros de horas de inspector.
+      parameters:
+        - name: Actividad
+          in: query
+          description: Código autoincremental de actividad.
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Catálogos]
+      summary: Crear una actividad de inspector
+      description: >
+        Actividad se genera automáticamente. area es opcional y por defecto es
+        Produccion; Descripcion también es opcional.
+        Solo Desarrollo, Administrador, Supervisor, Proyectos, Gerencia y
+        TalentoHumano pueden modificar el catálogo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                area: { type: string, maxLength: 50, default: Produccion, example: Produccion }
+                Descripcion: { type: string, nullable: true, example: Inspección visual de soldadura }
+      responses:
+        '201':
+          description: Actividad creada; Actividad se asigna automáticamente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Response' }
+              example:
+                success: true
+                message: Actividad de inspector creada correctamente.
+                actividad_inspector:
+                  Actividad: 10
+                  area: Produccion
+                  Descripcion: Inspección visual de soldadura
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Catálogos]
+      summary: Actualizar actividad de inspector
+      description: Actividad es el código primario autoincremental y no se modifica. area y Descripcion pueden actualizarse parcialmente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Actividad]
+              properties:
+                Actividad: { type: integer, minimum: 1, maximum: 2147483647 }
+                area: { type: string, maxLength: 50, example: Produccion }
+                Descripcion: { type: string, nullable: true }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Catálogos]
+      summary: Eliminar una actividad de inspector
+      description: No se puede eliminar una actividad asociada a registros de horas de inspector.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Actividad]
+              properties:
+                Actividad: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /horarios-laborales:
+    get:
+      tags: [Horas]
+      summary: Consultar horarios laborales por día
+      description: Sin DiaSemana devuelve todos los horarios; con DiaSemana (1 lunes a 7 domingo) devuelve el horario de ese día.
+      parameters:
+        - name: DiaSemana
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 7 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Horas]
+      summary: Crear un horario para un día
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden crear o modificar horarios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorarioLaboralRequest'
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Horas]
+      summary: Actualizar el horario de un día
+      description: DiaSemana identifica el horario; los demás campos son opcionales y conservan su valor si se omiten.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [DiaSemana]
+              properties:
+                DiaSemana: { type: integer, minimum: 1, maximum: 7 }
+                Entrada: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$' }
+                Salida: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$' }
+                AlmuerzoMinutos: { type: integer, minimum: 0, maximum: 65535 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar el horario de un día
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden eliminar horarios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [DiaSemana]
+              properties:
+                DiaSemana: { type: integer, minimum: 1, maximum: 7 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /festivos:
+    get:
+      tags: [Horas]
+      summary: Consultar los festivos registrados
+      description: Sin filtros devuelve todos los festivos; puede consultar una fecha exacta o un rango inclusivo.
+      parameters:
+        - name: Fecha
+          in: query
+          description: Fecha exacta del festivo.
+          schema: { type: string, format: date, example: '2026-10-12' }
+        - $ref: '#/components/parameters/FechaInicio'
+        - $ref: '#/components/parameters/FechaFin'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Horas]
+      summary: Registrar un festivo
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden crear o modificar festivos. Cada fecha solo puede registrarse una vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FestivoRequest'
+            example:
+              Fecha: '2026-10-12'
+              Nombre: Día de la Raza
+              Descripcion: Festivo nacional trasladado al lunes.
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Horas]
+      summary: Actualizar un festivo
+      description: idFestivo identifica el registro; Fecha, Nombre y Descripcion pueden actualizarse parcialmente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idFestivo]
+              properties:
+                idFestivo: { type: integer, minimum: 1 }
+                Fecha: { type: string, format: date }
+                Nombre: { type: string, maxLength: 100 }
+                Descripcion: { type: string, nullable: true }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Horas]
+      summary: Eliminar un festivo
+      description: Solo Desarrollo, Administrador, Gerencia y TalentoHumano pueden eliminar festivos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idFestivo]
+              properties:
+                idFestivo: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /horas-maquina-reporte:
+    get:
+      tags: [Reportes]
+      summary: Consultar reportes de horas de maquinaria
+      parameters:
+        - $ref: '#/components/parameters/ReporteMaquina'
+        - $ref: '#/components/parameters/FechaInicioRequired'
+        - $ref: '#/components/parameters/FechaFinRequired'
+        - { name: idMaquinaria, in: query, schema: { type: integer } }
+        - { name: idProyecto, in: query, schema: { type: string } }
+        - { name: idSupervisor, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /horas-inspector-reporte:
+    get:
+      tags: [Reportes]
+      operationId: consultarReporteHorasInspector
+      summary: Consultar estadísticas y reportes de horas de inspector
+      description: >
+        Todas las consultas requieren fecha_inicio y fecha_fin inclusivas.
+        Si se omite reporte se devuelve dashboard, con indicadores generales,
+        desglose por proyecto, actividad ASME e inspector,
+        tendencia diaria y mensual y combinación de proyecto con actividad.
+        Los filtros opcionales CedulaInspector, idProyecto y Actividad aplican
+        a todos los reportes.
+      parameters:
+        - name: reporte
+          in: query
+          required: false
+          description: Por defecto dashboard.
+          schema:
+            type: string
+            enum: [dashboard, resumen, proyecto, actividad, inspector, dia, mes, proyecto-actividad, detalle]
+        - $ref: '#/components/parameters/FechaInicioRequired'
+        - $ref: '#/components/parameters/FechaFinRequired'
+        - { name: CedulaInspector, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
+        - { name: idProyecto, in: query, schema: { type: string, maxLength: 20 } }
+        - { name: Actividad, in: query, description: Código numérico de actividad de actividades_inspector.Actividad., schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Reporte generado correctamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  mensaje: { type: string }
+                  periodo:
+                    type: object
+                    properties:
+                      fecha_inicio: { type: string, format: date }
+                      fecha_fin: { type: string, format: date }
+                  filtros:
+                    type: object
+                    properties:
+                      CedulaInspector: { type: integer, nullable: true }
+                      idProyecto: { type: string, nullable: true }
+                      Actividad: { type: integer, nullable: true }
+                  data:
+                    description: Objeto o lista según el reporte seleccionado.
+                    oneOf:
+                      - type: object
+                      - type: array
+                        items: { type: object }
+              examples:
+                dashboard:
+                  summary: Estadísticas para los componentes del dashboard
+                  value:
+                    status: 200
+                    mensaje: Reporte de horas de inspector consultado correctamente.
+                    periodo: { fecha_inicio: '2026-09-01', fecha_fin: '2026-09-30' }
+                    filtros: { CedulaInspector: null, idProyecto: null, Actividad: null }
+                    data:
+                      resumen: { Registros: 25, TotalHoras: 96.5, PromedioHorasRegistro: 3.86, Inspectores: 4, Proyectos: 3, Actividades: 5, DiasTrabajados: 12 }
+                      porProyecto:
+                        - { idProyecto: '4504', Proyecto: Tanque de alta, TotalHoras: 40, Registros: 10, Inspectores: 2, Actividades: 3, DiasTrabajados: 5 }
+                      porActividad:
+                        - { Actividad: 10, DescripcionActividad: Inspección visual, TotalHoras: 30, Registros: 8, Inspectores: 2, Proyectos: 2, DiasTrabajados: 4 }
+                      porInspector:
+                        - { CedulaInspector: 1070988566, Inspector: Inspector de calidad, TotalHoras: 40, Registros: 10, Proyectos: 2, Actividades: 4, DiasTrabajados: 6 }
+                      porDia:
+                        - { Fecha: '2026-09-15', TotalHoras: 8, Registros: 2, Inspectores: 2, Proyectos: 1 }
+                      porMes:
+                        - { Mes: '2026-09', TotalHoras: 96.5, Registros: 25, Inspectores: 4, Proyectos: 3 }
+                      porProyectoActividad:
+                        - { idProyecto: '4504', Proyecto: Tanque de alta, Actividad: 10, DescripcionActividad: Inspección visual, TotalHoras: 16, Registros: 4, Inspectores: 2 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-access_token
+  parameters:
+    CatalogoParametro:
+      name: catalogo
+      in: query
+      description: 'Catálogo a consultar. Si se omite, devuelve empleados, supervisores, labores, maquinaria, proyectos y cargos.'
+      schema:
+        type: string
+        enum: [empleados, supervisores, labores, maquinaria, proyectos, cargos]
+    NombreParametro:
+      name: nombre
+      in: query
+      description: Nombre exacto para filtrar empleados, supervisores o maquinaria.
+      schema: { type: string }
+    CedulaParametro:
+      name: cedula
+      in: query
+      description: Cédula del empleado o supervisor.
+      schema: { type: integer }
+    CodigoParametro:
+      name: codigo
+      in: query
+      description: Código de labor o proyecto.
+      schema: { type: string }
+    IdMaquinariaParametro:
+      name: id
+      in: query
+      description: ID de maquinaria.
+      schema: { type: integer }
+    NombreCargoParametro:
+      name: nombreCargo
+      in: query
+      description: Nombre exacto del cargo.
+      schema: { type: string }
+    EstadoParametro:
+      name: estado
+      in: query
+      description: Estado del catálogo a consultar. Para cargos, por defecto se consulta Activo.
+      schema: { type: string, example: Activo, default: Activo }
+    DescripcionParametro:
+      name: descripcion
+      in: query
+      description: Descripción exacta de labor o proyecto.
+      schema: { type: string }
+    IdMaquinaria: { name: idMaquinaria, in: query, schema: { type: integer } }
+    Codigo:
+      name: Codigo
+      in: query
+      description: Código textual del proyecto de hasta 20 caracteres; admite códigos con guiones como 1001-1.
+      schema: { type: string, maxLength: 20, example: '1001-1' }
+    CodigoLabor: { name: CodigoLabor, in: query, schema: { type: integer } }
+    Cedula: { name: Cedula, in: query, schema: { type: integer } }
+    IdUsuario: { name: idUsuario, in: query, schema: { type: integer } }
+    IdCargo: { name: IdCargo, in: query, description: ID del cargo., schema: { type: integer } }
+    IdHorasHombre: { name: idHorasHombre, in: query, schema: { type: integer } }
+    IdHorasMaquina: { name: idHorasMaquina, in: query, schema: { type: integer } }
+    FechaInicio:
+      name: fecha_inicio
+      in: query
+      description: Fecha inicial opcional (inclusive); debe tener formato YYYY-MM-DD. Para reporte=sap, envíela junto con fecha_fin o deje ambas fechas sin enviar para usar el mes calendario anterior.
+      schema: { type: string, format: date }
+    FechaFin:
+      name: fecha_fin
+      in: query
+      description: Fecha final opcional (inclusive); debe tener formato YYYY-MM-DD. Para reporte=sap, envíela junto con fecha_inicio o deje ambas fechas sin enviar para usar el mes calendario anterior.
+      schema: { type: string, format: date }
+    FechaInicioRequired:
+      name: fecha_inicio
+      in: query
+      required: true
+      schema: { type: string, format: date }
+    FechaFinRequired:
+      name: fecha_fin
+      in: query
+      required: true
+      schema: { type: string, format: date }
+    ReporteHombre:
+      name: reporte
+      in: query
+      description: Tipo de reporte; si se omite, se devuelve proyecto-detallado cuando se envía idProyecto y resumen en los demás casos. sap genera el consolidado por orden, proyecto y labor para la carga en SAP.
+      schema:
+        type: string
+        enum: [resumen, operario, operario-proyectos, operario-labores, proyecto, proyecto-detallado, proyecto-labores, proyecto-labor-operarios, sap, detalle]
+    ReporteMaquina:
+      name: reporte
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [resumen, maquina, maquina-proyectos, proyecto, proyecto-maquinas, detalle]
+  schemas:
+    ParametrosResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string, example: Parámetros consultados correctamente. }
+        empleados:
+          type: array
+          description: Empleados para la lista de operarios.
+          items:
+            $ref: '#/components/schemas/ParametroEmpleado'
+        supervisores:
+          type: array
+          description: Usuarios con rol Supervisor, asociados a su Cedula de empleado o usuarios.idEmpleado.
+          items:
+            $ref: '#/components/schemas/ParametroSupervisor'
+        labores:
+          type: array
+          description: Labores disponibles para registrar horas de hombre.
+          items:
+            $ref: '#/components/schemas/ParametroLabor'
+        maquinaria:
+          type: array
+          description: Maquinaria disponible para registrar horas de máquina.
+          items:
+            $ref: '#/components/schemas/ParametroMaquinaria'
+        proyectos:
+          type: array
+          description: Proyectos activos para asociar horas de producción.
+          items:
+            $ref: '#/components/schemas/ParametroProyecto'
+        cargos:
+          type: array
+          description: Cargos disponibles para llenar listas desplegables.
+          items:
+            $ref: '#/components/schemas/ParametroCargo'
+    ParametroEmpleado:
+      type: object
+      properties:
+        Cedula: { type: integer, example: 1012442635 }
+        Nombres: { type: string, example: LARA SAMBONI CRISTIAN CAMILO }
+        Cargo: { type: string, nullable: true, example: Operario }
+        FechaNacimiento: { type: string, format: date, nullable: true }
+        FechaIngreso: { type: string, format: date, description: Fecha de ingreso. Si se omite al crear, la base de datos asigna 2026-01-01., default: '2026-01-01', example: '2026-01-01' }
+        FechaRetiro: { type: string, format: date, nullable: true, description: Fecha de retiro; null significa que no se ha registrado retiro., example: null }
+    ParametroSupervisor:
+      type: object
+      properties:
+        Cedula: { type: integer, description: Cedula del empleado o, si no tiene empleado, idUsuario. }
+        idSupervisor: { type: integer, description: Identificador que debe enviarse como idSupervisor al registrar horas. }
+        Nombres: { type: string, example: LARA SAMBONI CRISTIAN CAMILO }
+        idEmpleado: { type: integer, nullable: true, example: 1012442635 }
+        Nombre: { type: string, example: Cristian Camilo Lara }
+        Rol: { type: string, example: Supervisor }
+        Cargo: { type: string, nullable: true, example: Supervisor de producción }
+    ParametroLabor:
+      type: object
+      properties:
+        CodigoLabor: { type: integer, example: 29011 }
+        Codigoylabor: { type: string, example: 29011 - HD/PLANTA CABEZAS BOMBEO }
+    ParametroMaquinaria:
+      type: object
+      properties:
+        idMaquinaria: { type: integer, example: 50038 }
+        Maquinaria: { type: string, example: 50038 EQUIPO SOLD.AUTOMATI/M/QUERA }
+    ParametroProyecto:
+      type: object
+      properties:
+        Codigo: { type: string, example: '4504' }
+        Descripcion: { type: string, example: Tanque de alta Termosifon 42 Con estampe }
+        Estado: { type: string, example: Activo }
+        Fechainicio: { type: string, format: date, nullable: true }
+        FechaFinalizacion: { type: string, format: date, nullable: true }
+        OrdenFabricacion: { type: string, maxLength: 20, nullable: true, example: 'OF-4504' }
+    ParametroCargo:
+      type: object
+      properties:
+        IdCargo: { type: integer, example: 1 }
+        NombreCargo: { type: string, example: Soldador }
+        Descripcion: { type: string, nullable: true, example: Cargo encargado de labores de soldadura. }
+        Estado: { type: string, nullable: true, example: Activo }
+    LoginRequest:
+      type: object
+      required: [usuario, password]
+      properties:
+        usuario: { type: string, example: admin }
+        password: { type: string, format: password, example: secreto }
+    RefreshRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Solo para clientes que no pueden conservar la cookie HttpOnly.
+    TokenRefreshResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string, example: Token renovado }
+    LoginResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        usuario:
+          $ref: '#/components/schemas/AuthLoginUser'
+    AuthMeResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        usuario:
+          $ref: '#/components/schemas/AuthLoginUser'
+    AuthLoginUser:
+      type: object
+      properties:
+        idUsuario: { type: integer }
+        usuario: { type: string }
+        nombre: { type: string }
+        rol: { type: string }
+        Imagen: { type: string, nullable: true, maxLength: 500 }
+        idEmpleado: { type: integer, nullable: true }
+        Fecha_F1: { type: string, format: date, nullable: true }
+        Fecha_F2: { type: string, format: date, nullable: true }
+    Usuario:
+      type: object
+      properties:
+        idUsuario: { type: integer }
+        Usuario: { type: string }
+        Nombre: { type: string }
+        idEmpleado: { type: integer, nullable: true }
+        Rol: { type: string }
+        Imagen: { type: string, nullable: true, maxLength: 500 }
+        Activo: { type: integer, enum: [0, 1] }
+        Fecha_F1: { type: string, format: date, nullable: true }
+        Fecha_F2: { type: string, format: date, nullable: true }
+        fecha_registro: { type: string, format: date-time }
+        ultima_actualizacion: { type: string, format: date-time }
+    MaquinariaRequest:
+      type: object
+      required: [idMaquinaria, Descripcion, Maquinaria]
+      properties:
+        idMaquinaria: { type: integer, example: 1 }
+        Descripcion: { type: string, example: Excavadora hidráulica }
+        Maquinaria: { type: string, example: Excavadora }
+    ProyectoRequest:
+      type: object
+      required: [Codigo, Descripcion]
+      properties:
+        Codigo: { type: string, maxLength: 20, example: '1001-1' }
+        Descripcion: { type: string, example: Proyecto principal }
+        Fechainicio: { type: string, format: date, nullable: true, example: '2026-09-01' }
+        FechaFinalizacion: { type: string, format: date, nullable: true, example: '2026-09-30' }
+        OrdenFabricacion: { type: string, maxLength: 20, nullable: true, example: 'OF-4504' }
+        Estado: { type: string, maxLength: 50, default: Activo, example: Activo }
+    LaborRequest:
+      type: object
+      required: [CodigoLabor, Descripcion, Codigoylabor]
+      properties:
+        CodigoLabor: { type: integer, example: 10 }
+        Descripcion: { type: string, example: Excavación }
+        Codigoylabor: { type: string, example: EXC-10 }
+    EmpleadoRequest:
+      type: object
+      required: [Cedula, Nombres]
+      properties:
+        Cedula: { type: integer, example: 123456789 }
+        Nombres: { type: string, example: Nombre del empleado }
+        FechaNacimiento: { type: string, format: date, nullable: true }
+        FechaIngreso: { type: string, format: date, description: Si se omite al crear, la base de datos asigna 2026-01-01., default: '2026-01-01', example: '2026-01-01' }
+        FechaRetiro: { type: string, format: date, nullable: true, description: Fecha de retiro; puede enviarse null para borrar el valor., example: null }
+        Cargo: { type: string, nullable: true }
+        Estado: { type: string, nullable: true, maxLength: 50, default: Activo, example: Activo }
+        Nomina: { type: string, maxLength: 50, default: Planta, example: Planta }
+        Area: { type: string, maxLength: 50, default: Produccion, example: Produccion }
+    EmpleadoUpdateRequest:
+      type: object
+      required: [Cedula]
+      description: Actualización parcial. Las fechas deben enviarse en formato YYYY-MM-DD.
+      properties:
+        Cedula: { type: integer, example: 123456789 }
+        Nombres: { type: string, example: Nombre del empleado }
+        FechaNacimiento: { type: string, format: date, nullable: true }
+        FechaIngreso: { type: string, format: date }
+        FechaRetiro: { type: string, format: date, nullable: true, description: Enviar null para borrar la fecha de retiro. }
+        Cargo: { type: string, nullable: true }
+        Estado: { type: string, nullable: true, maxLength: 50 }
+        Nomina: { type: string, maxLength: 50 }
+        Area: { type: string, maxLength: 50 }
+    UsuarioRequest:
+      type: object
+      required: [Usuario, Password, Nombre]
+      properties:
+        Usuario: { type: string, maxLength: 100, example: operador }
+        Password: { type: string, format: password, minLength: 6, description: Contraseña sin hash; el servidor la almacena como hash. }
+        Nombre: { type: string, maxLength: 200, example: Operador de producción }
+        idEmpleado: { type: integer, format: int32, nullable: true }
+        Rol: { type: string, maxLength: 50, default: Usuario, example: Usuario }
+        Imagen: { type: string, nullable: true, maxLength: 500, example: https://ejemplo.com/usuario.png }
+        Activo: { type: integer, enum: [0, 1], default: 1 }
+        Fecha_F1: { type: string, format: date, nullable: true, example: '2026-09-01' }
+        Fecha_F2: { type: string, format: date, nullable: true, example: '2026-09-30' }
+    UsuarioUpdateRequest:
+      type: object
+      description: >
+        Actualización parcial para administradores. Los usuarios y supervisores
+        solo pueden actualizar su propia contraseña enviando Password.
+        Los administradores deben enviar idUsuario para actualizar un usuario.
+      properties:
+        idUsuario: { type: integer, example: 4 }
+        Nombre: { type: string, maxLength: 200, example: Operador de producción }
+        Password: { type: string, format: password, minLength: 6 }
+        idEmpleado: { type: integer, format: int32, nullable: true }
+        Rol: { type: string, maxLength: 50, example: Usuario }
+        Imagen: { type: string, nullable: true, maxLength: 500, example: https://ejemplo.com/usuario.png }
+        Activo: { type: integer, enum: [0, 1] }
+        Fecha_F1: { type: string, format: date, nullable: true, example: '2026-01-01' }
+        Fecha_F2: { type: string, format: date, nullable: true, example: '2026-09-17' }
+    Cargo:
+      type: object
+      properties:
+        IdCargo: { type: integer, example: 1 }
+        NombreCargo: { type: string, maxLength: 200, example: Soldador }
+        Descripcion: { type: string, nullable: true, example: Cargo encargado de labores de soldadura. }
+        Estado: { type: string, nullable: true, maxLength: 50, default: Activo, example: Activo }
+        fecha_creacion: { type: string, format: date-time }
+        ultima_actualizacion: { type: string, format: date-time }
+    CargoRequest:
+      type: object
+      required: [NombreCargo]
+      properties:
+        NombreCargo: { type: string, maxLength: 200, example: Soldador }
+        Descripcion: { type: string, nullable: true }
+        Estado: { type: string, nullable: true, maxLength: 50, default: Activo, example: Activo }
+    CargoUpdateRequest:
+      type: object
+      required: [IdCargo]
+      properties:
+        IdCargo: { type: integer, example: 1 }
+        NombreCargo: { type: string, maxLength: 200, example: Soldador }
+        Descripcion: { type: string, nullable: true }
+        Estado: { type: string, nullable: true, maxLength: 50, example: Inactivo }
+    HorasHombreRequest:
+      type: object
+      required: [Fecha, idSupervisor, idOperario, idProyecto, idLabor, tarea, Horas]
+      properties:
+        Fecha: { type: string, format: date-time, example: '2026-09-14 08:00:00' }
+        idSupervisor:
+          type: integer
+          minimum: 1
+          description: Identificador que debe existir como empleados.Cedula o como usuarios.idEmpleado. No requiere rol Supervisor.
+        idOperario: { type: integer }
+        idProyecto: { type: string }
+        idLabor: { type: integer }
+        tarea:
+          type: string
+          minLength: 1
+          description: Texto obligatorio almacenado en una columna MySQL TEXT, con un límite máximo de 65.535 bytes según su codificación.
+          example: Instalación y revisión de tubería de riego en el lote 12
+        Horas: { type: number, format: float, minimum: 0 }
+        Notas: { type: string, nullable: true }
+        Origen:
+          type: string
+          nullable: true
+          description: Origen opcional del registro; columna MySQL TEXT nullable.
+          example: Aplicación móvil
+    FestivoRequest:
+      type: object
+      required: [Fecha, Nombre]
+      properties:
+        Fecha: { type: string, format: date, example: '2026-10-12' }
+        Nombre: { type: string, maxLength: 100, example: Día de la Raza }
+        Descripcion: { type: string, nullable: true, example: Festivo nacional trasladado al lunes. }
+    NovedadPersonalRequest:
+      type: object
+      description: >
+        Novedad independiente de horas_hombre. IdNovedad debe existir en
+        catalogo-novedades. Cada solicitud representa un solo día y se guarda
+        en novedades_personal.fecha_novedad. Si catalogo_novedades.rango es SI,
+        el frontend puede permitir elegir un rango, pero debe enviar una
+        solicitud por cada día que desee registrar. En control de horas solo
+        se aplican novedades en días con horario laboral configurado que no
+        sean festivos.
+      required: [idOperario, IdNovedad, Fecha]
+      anyOf:
+        - required: [Horas]
+        - required: [HorasPorDia]
+      properties:
+        idOperario: { type: integer, minimum: 1, example: 123456 }
+        IdNovedad: { type: integer, minimum: 1, example: 7 }
+        Fecha: { type: string, format: date, description: Fecha del registro diario; se almacena como fecha_novedad., example: '2026-09-15' }
+        Horas:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 9
+          multipleOf: 0.01
+          nullable: true
+          description: Cantidad de horas de esta novedad en la fecha; tiene prioridad sobre HorasPorDia si se envían ambas; null descuenta la jornada completa.
+          example: 2
+        HorasPorDia:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 9
+          multipleOf: 0.01
+          nullable: true
+          description: Horas que descuenta la novedad en esta fecha; null descuenta la jornada completa.
+          example: 2
+        HoraInicio:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$'
+          nullable: true
+          description: Hora opcional de inicio de la novedad, en formato HH:MM o HH:MM:SS.
+          example: '09:00'
+        HoraFin:
+          type: string
+          pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$'
+          nullable: true
+          description: Hora opcional de finalización de la novedad, en formato HH:MM o HH:MM:SS.
+          example: '11:00'
+        Notas: { type: string, nullable: true, example: Permiso personal en la mañana }
+        idSupervisor: { type: integer, format: int32, minimum: 1, nullable: true, description: Identificador opcional del supervisor asociado a la novedad., example: 100001 }
+        supervisor: { type: string, maxLength: 50, nullable: true, description: Nombre opcional del supervisor asociado a la novedad; columna VARCHAR(50)., example: Ana López }
+    HorarioLaboralRequest:
+      type: object
+      required: [DiaSemana, Entrada, Salida, AlmuerzoMinutos]
+      properties:
+        DiaSemana: { type: integer, minimum: 1, maximum: 7, description: 1 lunes, 2 martes, 3 miércoles, 4 jueves, 5 viernes, 6 sábado y 7 domingo }
+        Entrada: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$', example: '07:30' }
+        Salida: { type: string, pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$', example: '16:30' }
+        AlmuerzoMinutos: { type: integer, minimum: 0, maximum: 65535, example: 30 }
+    CatalogoNovedadRequest:
+      type: object
+      required: [Tipo, Descripcion]
+      properties:
+        Tipo: { type: string, maxLength: 100, example: PERMISO PERSONAL }
+        Descripcion: { type: string, example: Permiso personal durante la jornada laboral }
+        categoria:
+          type: string
+          maxLength: 50
+          nullable: true
+          description: Categoría asociada al tipo de novedad; corresponde a catalogo_novedades.categoria.
+          example: PERSONAL
+        rango:
+          type: string
+          maxLength: 50
+          nullable: true
+          default: NO
+          description: >
+            Columna catalogo_novedades.rango (VARCHAR(50) NULL DEFAULT 'NO').
+            Instrucción para el frontend; por convención SI permite mostrar un
+            calendario de rango. No hace que la API cree registros
+            automáticamente para varias fechas.
+          example: 'SI'
+        Masivo:
+          type: string
+          maxLength: 50
+          nullable: true
+          default: 'NO'
+          description: Indicador de procesamiento masivo asociado al tipo de novedad; corresponde a catalogo_novedades.Masivo (VARCHAR(50) NULL DEFAULT 'NO').
+          example: 'NO'
+    CatalogoActividadRequest:
+      type: object
+      required: [Actividad, Descripcion]
+      properties:
+        Actividad: { type: string, maxLength: 150, example: ACTIVIDADES SSTA }
+        Descripcion: { type: string, example: Actividades de seguridad y salud en el trabajo }
+        Activo:
+          type: string
+          maxLength: 50
+          nullable: true
+          default: si
+          description: Estado opcional de la actividad; columna catalogo_actividades.Activo (VARCHAR(50) NULL DEFAULT 'si').
+          example: si
+    HorasMaquinaRequest:
+      type: object
+      description: >
+        Registro de horas de maquinaria. Se almacena en horas_maquina:
+        Fecha como DATETIME, Horas como DECIMAL(5,2) y Notas como TEXT nullable.
+      required: [Fecha, idSupervisor, idMaquinaria, idProyecto, Horas]
+      properties:
+        Fecha:
+          type: string
+          format: date-time
+          description: Fecha y hora del registro; columna MySQL DATETIME.
+          example: '2026-09-14T08:00:00'
+        idSupervisor:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Debe corresponder a empleados.Cedula o usuarios.idEmpleado. El nombre se obtiene de empleados o, si no existe allí, de usuarios.Nombre.
+          example: 100001
+        idMaquinaria:
+          type: integer
+          format: int32
+          description: Debe corresponder a maquinaria.idMaquinaria.
+          example: 50001
+        idProyecto:
+          type: string
+          maxLength: 20
+          description: Debe corresponder a proyectos.Codigo.
+          example: '3698'
+        Horas:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 999.99
+          multipleOf: 0.01
+          description: Horas registradas; columna MySQL DECIMAL(5,2).
+          example: 6.5
+        Notas:
+          type: string
+          nullable: true
+          description: Notas opcionales almacenadas como MySQL TEXT.
+          example: Registro de operación y revisión.
+    HorasMaquinaUpdateRequest:
+      type: object
+      description: Actualización parcial; envía idHorasMaquina y solo los campos que deseas cambiar.
+      required: [idHorasMaquina]
+      properties:
+        idHorasMaquina: { type: integer, format: int32, example: 1 }
+        Fecha: { type: string, format: date-time, example: '2026-09-14T08:00:00' }
+        idSupervisor: { type: integer, format: int32, minimum: 1, description: Debe corresponder a empleados.Cedula o usuarios.idEmpleado., example: 100001 }
+        idMaquinaria: { type: integer, format: int32, example: 50001 }
+        idProyecto: { type: string, maxLength: 20, example: '3698' }
+        Horas: { type: number, format: float, minimum: 0, maximum: 999.99, multipleOf: 0.01, example: 6.5 }
+        Notas: { type: string, nullable: true, example: Registro de operación y revisión. }
+    Response:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+      additionalProperties: true
+  responses:
+    Success:
+      description: Operación exitosa
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
+    BadRequest:
+      description: Solicitud inválida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
+    Unauthorized:
+      description: Token faltante o inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
+    Forbidden:
+      description: Sin permisos suficientes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
+    Conflict:
+      description: Conflicto con un registro existente o relacionado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Response' }
